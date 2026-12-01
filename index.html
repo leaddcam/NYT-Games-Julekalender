@@ -1,0 +1,689 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Julekalender">
+<meta name="theme-color" content="#ffffff">
+<title>Julekalender</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700&family=Libre+Franklin:wght@400;600;800&display=swap">
+<style>
+/* VOICE: varm og leken – en hjemmelaget gave.
+   IDEA: en adventskalender av papp med 24 luker, hver med et lite ordspill bak.
+   PICTURE: lukene selv – på forsiden som pynt, i kalenderen som det du trykker på.
+   COLOUR and TYPE: julerødt, granngrønt, gull og papirhvitt; Fraunces til tall og titler, Libre Franklin til resten.
+   LAYOUT: rød forside med to store knapper; ellers rolig hvit side med én kolonne. */
+:root{color-scheme:light dark;
+ --bg:light-dark(#fff,#121413);--ink:light-dark(#141414,#f1f1f1);--mut:light-dark(#5b5b5b,#a9aaa9);
+ --tile:light-dark(#efeee6,#3a3a3c);--sel:light-dark(#5a594e,#e4e4e4);--selink:light-dark(#fff,#121212);
+ --line:light-dark(#121212,#8a8a8e);--soft:light-dark(#f6f4ef,#1d201e);--edge:light-dark(#dcd8cf,#343836);
+ --cell:light-dark(#fff,#2a2a2c);--blk:light-dark(#121212,#000);--hw:light-dark(#d4e6ff,#284667);--ha:light-dark(#ffd84d,#b38f14);
+ --y:#f6d860;--g:#a0c35a;--b:#b0c4ef;--p:#ba81c5;--err:light-dark(#c8102e,#ff6b7a);--ok:light-dark(#2f7d32,#7fd483);
+ --nn:light-dark(#787c7e,#3a3a3c);--key:light-dark(#d3d6da,#818384);
+ --red:#a8161f;--green:#1e4d39;--gold:#e5b440}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Libre Franklin",system-ui,sans-serif;overflow-x:clip}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer;-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:3px solid #4a7fe0;outline-offset:2px}
+.serif,h1,h2.t{font-family:Fraunces,Georgia,serif;font-weight:700}
+#bar{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:8px;padding:6px max(3vw,8px);background:var(--bg);border-bottom:1px solid var(--edge);min-height:56px}
+body[data-view=vHome] #bar{display:none}
+.back{border:0;background:none;font-weight:600;min-height:44px;padding:0 10px;font-size:16px;color:var(--red)}
+:root[data-theme=dark] .back{color:var(--gold)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .back{color:var(--gold)}}
+.brand{margin-left:auto;border:0;background:none;font-family:Fraunces,serif;font-weight:700;font-size:19px;min-height:44px;padding:0 8px}
+.view{display:none}.view.on{display:block}.view:not(.on){display:none!important}
+.wrap{max-width:860px;margin:auto;padding:24px max(4vw,16px) 64px}
+h2.t{font-size:clamp(30px,6vw,42px);line-height:1.05;margin:0 0 6px}
+h3{font-size:17px;margin:0 0 8px}
+.sub{color:var(--mut);margin:0 0 16px}
+/* forside */
+.hero{background:var(--red);color:#fff;min-height:100svh;display:grid;align-content:center;padding:max(32px,env(safe-area-inset-top)) max(5vw,20px) 40px}
+.hero-in{max-width:1100px;margin:auto;width:100%;display:grid;gap:28px;grid-template-columns:minmax(0,1fr);align-items:center}
+@media(min-width:820px){.hero-in{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:56px}}
+.hero h1{font-size:clamp(48px,10vw,84px);line-height:.95;margin:0 0 12px;letter-spacing:-.01em}
+.hero p{font-size:18px;margin:0 0 20px;max-width:28em;opacity:.92}
+.bigbtn{display:block;width:100%;text-align:left;border:0;border-radius:16px;padding:16px 20px;min-height:76px;font-weight:800;font-size:20px;background:var(--gold);color:#2b1b00;margin-top:12px;box-shadow:0 4px 0 rgba(0,0,0,.18)}
+.bigbtn small{display:block;font-weight:400;font-size:15px;opacity:.85}
+.bigbtn.alt{background:#fff;color:var(--red)}
+.bigbtn:active{transform:translateY(2px);box-shadow:0 2px 0 rgba(0,0,0,.18)}
+.mini{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;transform:rotate(-2deg);padding:14px;background:rgba(0,0,0,.14);border-radius:16px}
+.mini span{aspect-ratio:1;border-radius:6px;display:grid;place-items:center;font-family:Fraunces,serif;font-weight:700;font-size:clamp(14px,3vw,24px);box-shadow:inset 0 0 0 2px rgba(255,255,255,.3)}
+.red{background:var(--red);color:#fff}.green{background:var(--green);color:#fff}.gold{background:var(--gold);color:#2b1b00}.paper{background:#f7f3ea;color:var(--red);box-shadow:inset 0 0 0 2px #e2d9c6}
+/* lister og skjema */
+#cals{list-style:none;padding:0;margin:0 0 28px;display:grid;gap:10px}
+#cals li{display:flex;gap:6px;align-items:stretch}
+.calbtn{flex:1;text-align:left;border:1px solid var(--edge);border-radius:14px;padding:14px 16px;background:var(--soft);min-height:68px}
+.calbtn b{display:block;font-size:18px;font-family:Fraunces,serif}.calbtn span{color:var(--mut);font-size:14px}
+.lnk{border:0;background:none;text-decoration:underline;color:var(--mut);padding:0 8px;min-height:44px;font-size:15px}
+.lnk.arm{color:var(--err);font-weight:600}
+.empty{color:var(--mut);padding:14px 0}
+.card{background:var(--soft);border:1px solid var(--edge);border-radius:16px;padding:clamp(16px,3vw,22px);margin-top:20px}
+.fld{display:grid;gap:6px;margin:0 0 16px;font-weight:600}
+.fld>span.h{font-weight:400;color:var(--mut);font-size:14px}
+textarea,input.f,select{width:100%;border:1px solid var(--edge);border-radius:10px;background:var(--bg);padding:10px 12px;font-size:16px;font-weight:400;min-height:44px}
+textarea{min-height:150px;line-height:1.6;resize:vertical}
+textarea.code{min-height:90px;font-size:14px;word-break:break-all}
+.two{display:grid;gap:0 14px;grid-template-columns:minmax(0,2fr) minmax(0,1fr)}
+.row{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;align-items:center;margin-top:16px}
+.row.l{justify-content:flex-start}
+.btn{border:1px solid var(--ink);background:none;border-radius:999px;padding:10px 20px;min-height:44px;font-weight:600}
+.btn.pri{background:var(--ink);color:var(--bg)}
+.btn.q{border-color:var(--edge)}
+.btn:disabled{opacity:.35;cursor:default}
+.err{color:var(--err);font-weight:600;margin:8px 0 0}
+.note{font-size:14px;color:var(--mut);margin:8px 0 0}
+.seg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:var(--soft);border:1px solid var(--edge);border-radius:14px;padding:4px;gap:4px;margin-bottom:12px}
+.seg button{border:0;background:none;border-radius:10px;padding:8px 4px;min-height:44px;font-weight:600;font-size:15px}
+.seg button[aria-selected=true]{background:var(--ink);color:var(--bg)}
+@media(max-width:420px){.seg{grid-template-columns:1fr 1fr}}
+/* luker */
+.doors{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;perspective:900px;margin-top:8px}
+@media(min-width:680px){.doors{grid-template-columns:repeat(6,minmax(0,1fr))}}
+.door{position:relative;aspect-ratio:1;border:0;border-radius:10px;font-family:Fraunces,serif;font-weight:700;font-size:clamp(24px,6.5vw,38px);transform-origin:left center;transition:transform .35s ease,filter .2s}
+.door.locked{filter:saturate(.5) brightness(.9)}
+.door.ready::after{content:"";position:absolute;top:9px;right:9px;width:10px;height:10px;border-radius:50%;background:var(--gold);box-shadow:0 0 0 3px rgba(255,255,255,.6)}
+.door.today{outline:3px solid var(--gold);outline-offset:3px}
+.door.done{background:var(--soft)!important;color:var(--mut)!important;box-shadow:inset 0 0 0 2px var(--edge)!important}
+.door .lab{position:absolute;bottom:6px;left:0;right:0;font:600 13px "Libre Franklin",sans-serif}
+.door.done .lab{color:var(--ok)}
+.door.empty{background:none!important;color:var(--edge)!important;box-shadow:inset 0 0 0 2px var(--edge)!important}
+.door.opening{transform:rotateY(-75deg)}
+.eslot{aspect-ratio:1;border-radius:10px;border:2px dashed var(--edge);display:grid;place-content:center;gap:0;padding:2px}
+.eslot .num{font-family:Fraunces,serif;font-weight:700;font-size:clamp(22px,5.5vw,30px);line-height:1.1}
+.eslot .lab{font-size:13px}
+.eslot:not(.filled){background:none}.eslot.filled{border:0}
+.stat{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:baseline;margin:18px 0 4px}
+.toast{min-height:26px;font-weight:600;text-align:center;margin:12px 0 0}
+/* spill */
+.gift{background:var(--red);color:#fff;border-radius:16px;padding:22px 20px;margin:4px 0 22px;text-align:center;animation:pop .4s ease}
+.gift h3{font-family:Fraunces,serif;font-size:28px;margin:0 0 8px}
+.gift p{white-space:pre-wrap;font-size:18px;margin:0 auto 6px;max-width:32em}
+.gift .btn{border-color:#fff;color:#fff}.gift .btn.pri{background:#fff;color:var(--red)}
+.pc,.pk,.pw,.pa{display:none}
+body[data-mode=c] .pc,body[data-mode=k] .pk,body[data-mode=w] .pw,body[data-mode=a] .pa{display:block}
+.game{max-width:600px;margin-inline:auto}
+.msg{min-height:26px;font-weight:600;text-align:center;margin:4px 0 8px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px;color:var(--mut);font-variant-numeric:tabular-nums}
+#board{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.tile{border:0;border-radius:8px;background:var(--tile);min-height:76px;font-weight:800;font-size:clamp(13px,3.4vw,18px);text-transform:uppercase;padding:4px;overflow-wrap:anywhere;line-height:1.1}
+.tile.sm{font-size:clamp(11px,2.7vw,15px)}
+.tile.on{background:var(--sel);color:var(--selink)}
+.bar{grid-column:1/-1;border-radius:8px;min-height:76px;display:grid;place-content:center;text-align:center;color:#121212;padding:8px;animation:pop .35s ease}
+.bar b{text-transform:uppercase;font-weight:800}.bar span{text-transform:uppercase;font-size:14px}
+.y{background:var(--y)}.g{background:var(--g)}.b{background:var(--b)}.p{background:var(--p)}
+.shake{animation:shake .4s}
+@keyframes shake{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+@keyframes pop{from{transform:scale(.94);opacity:.4}}
+.dots{display:flex;gap:6px;align-items:center;justify-content:center;margin-top:14px;color:var(--mut)}
+.dot{width:12px;height:12px;border-radius:50%;background:var(--sel)}
+.res{margin-top:18px;padding:16px;border-radius:12px;background:var(--soft);text-align:center}
+.res pre{font-size:22px;line-height:1.2;margin:8px 0;font-family:inherit}
+.cbar{display:flex;gap:10px;align-items:center;background:var(--hw);border-radius:8px;padding:10px 14px;min-height:52px;margin-bottom:12px;font-weight:600}
+.cbar b{flex:none}
+#grid{display:grid;margin:auto;border:2px solid var(--line);background:var(--line);gap:1px;max-width:100%}
+.cell{position:relative;background:var(--cell);aspect-ratio:1}
+.cell.w{background:var(--hw)}.cell.a{background:var(--ha)}
+.cell input{position:absolute;inset:0;width:100%;height:100%;border:0;background:none;text-align:center;font-weight:600;text-transform:uppercase;font-size:max(16px,calc(var(--cs,48px)*.5));padding:12% 0 0;caret-color:transparent;outline:none;border-radius:0}
+.cell.x input{color:var(--err)}.cell.r input{color:#3466c2}
+.cell .n{position:absolute;top:1px;left:3px;font-size:max(9px,calc(var(--cs,48px)*.24));line-height:1;pointer-events:none;font-weight:600}
+.blk{background:var(--blk);aspect-ratio:1}
+.clues{display:grid;gap:16px 24px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));margin-top:20px}
+.clues ol{list-style:none;margin:0;padding:0}
+.clues h3{font-size:15px;border-bottom:1px solid var(--edge);padding-bottom:4px;margin-bottom:6px}
+.clues li{display:flex;gap:8px;padding:6px 8px;border-radius:6px;cursor:pointer}
+.clues li b{flex:none;width:1.6em;text-align:right}
+.clues li.on{background:var(--hw)}.clues li.ok{color:var(--mut)}
+.done{color:var(--ok)}
+#wg{display:grid;gap:6px;margin:auto}
+.wr{display:grid;gap:6px}
+.wt{aspect-ratio:1;border:2px solid var(--edge);display:grid;place-items:center;font-weight:800;font-size:max(16px,calc(var(--ws,56px)*.5));text-transform:uppercase}
+.wt.f{border-color:var(--mut)}
+.G{background:#6aaa64!important;border-color:#6aaa64!important;color:#fff!important}
+.Y{background:#c9b458!important;border-color:#c9b458!important;color:#fff!important}
+.N{background:var(--nn)!important;border-color:var(--nn)!important;color:#fff!important}
+.kb{margin-top:18px;display:grid;gap:6px;touch-action:manipulation}
+.kr{display:flex;gap:5px;justify-content:center}
+.kb button{flex:1 1 0;max-width:44px;min-height:56px;border:0;border-radius:6px;background:var(--key);font-weight:700;font-size:15px;padding:0}
+.kb button.wide{flex:1.6 1 0;max-width:72px;font-size:13px}
+.hint{text-align:center;font-style:italic;margin:6px 0}
+.lt{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:20px 0 8px}
+.lt span{width:clamp(38px,10.5vw,60px);aspect-ratio:1;display:grid;place-items:center;background:var(--tile);border-radius:8px;font-weight:800;font-size:clamp(20px,5.5vw,30px);box-shadow:0 3px 0 var(--edge);animation:pop .3s ease}
+.lt.win span{background:#6aaa64;color:#fff;box-shadow:none}
+.lt.lose span{background:var(--sel);color:var(--selink);box-shadow:none}
+.guess{display:flex;gap:8px;max-width:440px;margin:8px auto 0}
+.tries{list-style:none;padding:0;margin:12px 0 0;text-align:center;color:var(--mut);text-transform:uppercase;letter-spacing:.05em}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body data-view="vHome">
+<div id="bar"><button class="back" id="back">‹ Tilbake</button><button class="brand" id="home">Julekalender</button></div>
+
+<section class="view on hero" id="vHome">
+ <div class="hero-in">
+  <div>
+   <h1>Julekalender</h1>
+   <p>Lag en kalender med 24 små ordspill, eller åpne en du har fått. Bak hver luke: Connections, kryssord, Wordle eller anagram.</p>
+   <button class="bigbtn" id="goNew">Lag julekalender<small>Fyll lukene med dine egne ord og hilsener</small></button>
+   <button class="bigbtn alt" id="goList">Dine kalendere<small id="calCount"></small></button>
+  </div>
+  <div class="mini" id="mini" aria-hidden="true"></div>
+ </div>
+</section>
+
+<section class="view" id="vList"><div class="wrap">
+ <h2 class="t">Dine kalendere</h2>
+ <p class="sub">Kalendere du har laget, og de du har fått tilsendt.</p>
+ <ul id="cals"></ul>
+ <button class="btn pri" id="goNew2">Lag ny julekalender</button>
+ <div class="card">
+  <h3>Har du fått en delekode?</h3>
+  <textarea class="code" id="imp" placeholder="Lim inn koden her" aria-label="Delekode"></textarea>
+  <div class="row l"><button class="btn pri" id="load">Legg til kalender</button></div>
+  <p class="err" id="errS"></p>
+ </div>
+</div></section>
+
+<section class="view" id="vEdit"><div class="wrap">
+ <h2 class="t" id="eTitle">Lag julekalender</h2>
+ <p class="sub">Trykk på en luke for å legge inn et spill. Alt lagres automatisk.</p>
+ <div class="two">
+  <label class="fld">Navn på kalenderen<input class="f" id="eName" placeholder="For eksempel: Til Ida"></label>
+  <label class="fld">År<select id="eYear"></select></label>
+ </div>
+ <div class="stat"><b id="eCount"></b><span class="note" style="margin:0">Luke 1 åpner 1. desember, luke 24 på julaften.</span></div>
+ <div class="doors" id="eDoors"></div>
+ <p class="toast" id="eMsg" aria-live="polite"></p>
+ <div class="row"><button class="btn pri" id="eShare">Del kalender</button><button class="btn" id="eOpen">Åpne kalenderen</button><button class="btn q" id="eDel">Slett kalender</button></div>
+ <div class="card" id="shareE" hidden><h3>Delekode</h3><textarea class="code" readonly aria-label="Delekode"></textarea><p class="note"></p></div>
+</div></section>
+
+<section class="view" id="vDoor"><div class="wrap">
+ <h2 class="t" id="dTitle">Luke 1</h2>
+ <p class="sub">Velg spill og skriv inn ordene.</p>
+ <div class="seg" id="dType" role="tablist"><button data-t="c">Connections</button><button data-t="k">Kryssord</button><button data-t="w">Wordle</button><button data-t="a">Anagram</button></div>
+ <p id="dHelp" class="note" style="margin:0 0 10px"></p>
+ <label class="fld"><span class="sr" style="position:absolute;left:-9999px">Ord</span><textarea id="dText" spellcheck="false"></textarea></label>
+ <label class="fld" id="dMaxL">Maks størrelse på kryssordet<select id="dMax"></select></label>
+ <label class="fld">Hilsen når luken er løst<span class="h">Valgfritt. Vises når spillet er ferdig.</span><textarea id="dMsg" style="min-height:90px" placeholder="For eksempel: Du er best! I kveld spiser vi pepperkaker."></textarea></label>
+ <p class="err" id="dErr"></p>
+ <div class="row l"><button class="btn pri" id="dSave">Lagre luke</button><button class="btn" id="dTest">Prøv luken</button><button class="btn" id="dEx">Eksempel</button><button class="btn q" id="dClear">Tøm luke</button></div>
+</div></section>
+
+<section class="view" id="vCal"><div class="wrap">
+ <h2 class="t" id="cName"></h2>
+ <p class="sub" id="cInfo"></p>
+ <div class="doors" id="cDoors"></div>
+ <p class="toast" id="cMsg" aria-live="polite"></p>
+ <div class="row" id="cOwn"><button class="btn" id="cEdit">Rediger</button><button class="btn pri" id="cShare">Del kalender</button></div>
+ <div class="card" id="shareC" hidden><h3>Delekode</h3><textarea class="code" readonly aria-label="Delekode"></textarea><p class="note"></p></div>
+</div></section>
+
+<section class="view" id="vPlay"><div class="wrap game">
+ <h2 class="t" id="pTitle"></h2>
+ <div class="gift" id="gift" hidden></div>
+ <p class="err" id="pErr"></p>
+ <div class="pc">
+  <p class="sub">Finn fire grupper på fire. Velg fire ord som hører sammen og trykk «Send inn».</p>
+  <div class="msg" id="msgC" aria-live="polite"></div>
+  <div id="board"></div>
+  <div class="dots" id="dots"></div>
+  <div class="row" id="ctlC"><button class="btn" id="shuf">Bland</button><button class="btn" id="desel">Fjern valg</button><button class="btn pri" id="sub">Send inn</button></div>
+  <div class="res" id="resC" hidden></div>
+ </div>
+ <div class="pk">
+  <div class="top"><span>Mini-kryssord</span><span id="time">0:00</span></div>
+  <div class="cbar" id="cbar"></div>
+  <div id="grid"></div>
+  <div class="msg" id="msgK" aria-live="polite"></div>
+  <div class="row"><button class="btn" id="chk">Sjekk</button><button class="btn" id="rev">Vis svar</button><button class="btn q" id="clr">Tøm</button></div>
+  <div class="clues"><div><h3>Vannrett</h3><ol id="cA"></ol></div><div><h3>Loddrett</h3><ol id="cD"></ol></div></div>
+ </div>
+ <div class="pw">
+  <div class="top"><span id="subW"></span><span id="cntW"></span></div>
+  <p class="hint" id="hW" hidden></p>
+  <div class="msg" id="msgW" aria-live="polite"></div>
+  <div id="wg"></div>
+  <div class="row" id="endW" hidden><button class="btn" id="cpW">Kopier resultat</button><button class="btn pri" id="nextW">Neste ord</button></div>
+  <div class="kb" id="kb"></div>
+  <div class="row"><button class="btn q" id="hintW">Vis hint</button></div>
+ </div>
+ <div class="pa">
+  <div class="top"><span>Bokstavene er stokket om. Du har tre forsøk.</span><span id="cntA"></span></div>
+  <div class="lt" id="lt"></div>
+  <p class="hint" id="hA" hidden></p>
+  <div class="msg" id="msgA" aria-live="polite"></div>
+  <form class="guess" id="fA"><input class="f" id="inA" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" aria-label="Ditt svar" placeholder="Skriv ordet"><button class="btn pri">Gjett</button></form>
+  <div class="dots" id="dotsA"></div>
+  <ul class="tries" id="triesA"></ul>
+  <div class="row"><button class="btn" id="mixA">Stokk om</button><button class="btn q" id="hintA">Vis hint</button><button class="btn pri" id="nextA" hidden>Neste ord</button></div>
+ </div>
+</div></section>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const copy=t=>{try{return navigator.clipboard.writeText(t).then(()=>true,()=>false)}catch(e){return Promise.resolve(false)}};
+const COL=['y','g','b','p'],EMO=['🟨','🟩','🟦','🟪'],DC=['red','green','gold','paper'];
+const TYPE={c:'Connections',k:'Kryssord',w:'Wordle',a:'Anagram'};
+const EX={c:`Vær: regn, tåke, sludd, hagl
+Kort i kortstokken: konge, dame, knekt, ess
+Sjakkbrikker: tårn, løper, springer, bonde
+___mann: snø, brann, post, sjø`,
+k:`FJORD: Smal havarm langt inn i landet
+TROLL: Sprekker hvis sola treffer
+LEFSE: Tynn bakst med smør og sukker
+ELG: Skogens konge
+OST: Brun variant på norske frokostbord
+NORDLYS: Grønt lys på vinterhimmelen
+SKI: Norsk fødd med disse på bena
+KOS: Hygge, på godt norsk
+HYTTE: Påskens base på fjellet
+TORSK: Fisken i bacalao`,
+w:`NISSE: Han kommer på julaften`,
+a:`PEPPERKAKE: Bakes i desember`};
+const HELP={c:'Fire linjer: <b>Kategori: ord, ord, ord, ord</b>. Linje 1 er lettest (gul), linje 4 vanskeligst (lilla).',
+ k:'Ett ord per linje: <b>ORD: hint</b>. Appen finner selv hvor ordene krysser hverandre.',
+ w:'Ett ord per linje (2–10 bokstaver). Vil du gi et hint, skriv <b>ORD: hint</b>. Flere ord spilles etter hverandre. Gjetninger sjekkes ikke mot en ordliste.',
+ a:'Ett ord per linje. Vil du gi et hint, skriv <b>ORD: hint</b>. Tre forsøk per ord, og flere ord spilles etter hverandre.'};
+let cur=null;
+
+/* ---------- CONNECTIONS ---------- */
+function parseC(t){
+ const L=t.split('\n').map(l=>l.trim()).filter(Boolean);
+ if(L.length!==4)throw `Du trenger nøyaktig 4 linjer, én per kategori. Nå er det ${L.length}.`;
+ const seen=new Set();
+ return L.map((l,i)=>{const k=l.indexOf(':');if(k<1)throw `Linje ${i+1} mangler kolon etter kategorinavnet.`;
+  const name=l.slice(0,k).trim(),w=l.slice(k+1).split(',').map(x=>x.trim().toUpperCase()).filter(Boolean);
+  if(w.length!==4)throw `«${name}» har ${w.length} ord, men trenger 4.`;
+  w.forEach(x=>{if(seen.has(x))throw `«${x}» står mer enn én gang.`;seen.add(x)});
+  return {name,words:w,lv:i}});
+}
+let C;
+function startC(groups){C={groups,tiles:shuffle(groups.flatMap(g=>g.words)),sel:[],solved:[],left:4,tried:new Set(),log:[],over:false};$('#resC').hidden=true;msgC('');renderC()}
+function msgC(t){$('#msgC').textContent=t}
+function renderC(){
+ const bars=C.solved.map(g=>`<div class="bar ${COL[g.lv]}"><b>${esc(g.name)}</b><span>${g.words.map(esc).join(', ')}</span></div>`).join('');
+ const tiles=C.tiles.map(w=>`<button class="tile${w.length>7?' sm':''}${C.sel.includes(w)?' on':''}" data-w="${esc(w)}" aria-pressed="${C.sel.includes(w)}">${esc(w)}</button>`).join('');
+ $('#board').innerHTML=bars+tiles;
+ $('#dots').innerHTML=C.over?'':'Feil igjen: '+'<span class="dot"></span>'.repeat(C.left);
+ $('#ctlC').hidden=C.over;$('#sub').disabled=C.sel.length!==4;$('#desel').disabled=!C.sel.length;
+}
+$('#board').addEventListener('click',e=>{const t=e.target.closest('.tile');if(!t||C.over)return;const w=t.dataset.w;
+ if(C.sel.includes(w))C.sel=C.sel.filter(x=>x!==w);else if(C.sel.length<4)C.sel.push(w);msgC('');renderC()});
+$('#shuf').onclick=()=>{C.tiles=shuffle(C.tiles);renderC()};
+$('#desel').onclick=()=>{C.sel=[];renderC()};
+$('#sub').onclick=()=>{
+ if(C.sel.length!==4||C.over)return;
+ const key=C.sel.slice().sort().join('|');
+ if(C.tried.has(key)){msgC('Den kombinasjonen har du allerede prøvd.');return}
+ C.tried.add(key);
+ const lvs=C.sel.map(w=>C.groups.find(g=>g.words.includes(w)).lv);C.log.push(lvs);
+ const hit=C.groups.find(g=>g.words.every(w=>C.sel.includes(w)));
+ if(hit){C.solved.push(hit);C.tiles=C.tiles.filter(w=>!hit.words.includes(w));C.sel=[];
+  if(C.solved.length===4){C.over=true;renderC();endC(true);return}renderC();return}
+ C.left--;
+ const most=Math.max(...[0,1,2,3].map(l=>lvs.filter(x=>x===l).length));
+ msgC(most===3?'Én unna!':'Ikke helt.');
+ if(C.left===0){C.over=true;C.groups.filter(g=>!C.solved.includes(g)).forEach(g=>C.solved.push(g));C.tiles=[];C.sel=[];renderC();endC(false);return}
+ renderC();document.querySelectorAll('.tile.on').forEach(t=>t.classList.add('shake'));
+};
+function endC(won){
+ msgC(won?(C.left===4?'Perfekt!':'Godt jobbet!'):'Bedre lykke neste gang.');
+ const grid=C.log.map(r=>r.map(l=>EMO[l]).join('')).join('\n');
+ const r=$('#resC');r.hidden=false;
+ r.innerHTML=`<b>${won?'Løst':'Ikke løst'} med ${4-C.left} feil</b><pre>${grid}</pre><div class="row"><button class="btn" id="cpC">Kopier resultat</button><button class="btn" id="againC">Spill igjen</button></div>`;
+ $('#cpC').onclick=()=>copy('Julekalender · Connections\n'+grid).then(ok=>$('#cpC').textContent=ok?'Kopiert':'Kunne ikke kopiere');
+ $('#againC').onclick=()=>startC(C.groups);
+ doorDone(won);
+}
+
+/* ---------- KRYSSORD ---------- */
+function parseK(t){
+ const out=[],seen=new Set();
+ t.split('\n').forEach((l,i)=>{l=l.trim();if(!l)return;
+  const m=l.match(/^([^:=]+?)\s*[:=]\s*(.+)$/)||l.match(/^(\S+)\s+[-–—]\s+(.+)$/);
+  if(!m)throw `Linje ${i+1}: skriv «ORD: hint».`;
+  const w=m[1].normalize('NFC').toUpperCase().replace(/[^\p{L}]/gu,'');
+  if(w.length<2)throw `Linje ${i+1}: ordet må ha minst 2 bokstaver.`;
+  if(!seen.has(w)){seen.add(w);out.push({w,clue:m[2].trim()})}});
+ if(out.length<2)throw 'Legg inn minst 2 ord.';
+ return out;
+}
+function layout(entries,max){
+ const order=entries.map(e=>({e,k:e.w.length+Math.random()*3})).sort((a,b)=>b.k-a.k).map(x=>x.e);
+ const cells=new Map(),placed=[];let B=null,inter=0;
+ const get=(r,c)=>cells.get(r+','+c);
+ const put=(e,r,c,d)=>{for(let i=0;i<e.w.length;i++){const rr=r+d*i,cc=c+(1-d)*i,k=rr+','+cc;let x=cells.get(k);
+   if(x)inter++;else{x={ch:e.w[i],d:[0,0]};cells.set(k,x)}x.d[d]=1}
+  const r1=r+d*(e.w.length-1),c1=c+(1-d)*(e.w.length-1);
+  B=B?{r0:Math.min(B.r0,r),r1:Math.max(B.r1,r1),c0:Math.min(B.c0,c),c1:Math.max(B.c1,c1)}:{r0:r,r1,c0:c,c1};
+  placed.push({w:e.w,clue:e.clue,r,c,d})};
+ const fit=(w,r,c,d)=>{const dr=d,dc=1-d,n=w.length;
+  if(get(r-dr,c-dc)||get(r+dr*n,c+dc*n))return null;let x=0;
+  for(let i=0;i<n;i++){const rr=r+dr*i,cc=c+dc*i,cl=get(rr,cc);
+   if(cl){if(cl.ch!==w[i]||cl.d[d])return null;x++}else if(get(rr+dc,cc+dr)||get(rr-dc,cc-dr))return null}
+  if(!x)return null;
+  const h=Math.max(B.r1,r+dr*(n-1))-Math.min(B.r0,r)+1,wd=Math.max(B.c1,c+dc*(n-1))-Math.min(B.c0,c)+1;
+  if(h>max||wd>max)return null;
+  return x*25-h*wd-Math.abs(h-wd)*3+Math.random()*5};
+ const first=order.find(e=>e.w.length<=max);
+ if(!first)return {placed,unplaced:entries,score:-1e9,B:null};
+ put(first,0,0,Math.random()<.5?0:1);
+ let rest=order.filter(e=>e!==first);
+ for(let pass=0;pass<2;pass++){const left=[];
+  for(const e of rest){let best=null;
+   for(const [k,cl] of cells){const [r,c]=k.split(',').map(Number);
+    for(let i=0;i<e.w.length;i++){if(e.w[i]!==cl.ch)continue;
+     for(const d of [0,1]){if(cl.d[d])continue;const sr=r-d*i,sc=c-(1-d)*i,s=fit(e.w,sr,sc,d);if(s!==null&&(!best||s>best.s))best={s,r:sr,c:sc,d}}}}
+   if(best)put(e,best.r,best.c,best.d);else left.push(e)}
+  rest=left}
+ const h=B.r1-B.r0+1,wd=B.c1-B.c0+1;
+ return {placed,unplaced:rest,B,score:placed.length*1000+inter*30-h*wd-Math.abs(h-wd)*4};
+}
+function buildK(entries,max){
+ let best=null;for(let t=0;t<300;t++){const L=layout(entries,max);if(!best||L.score>best.score)best=L}
+ if(!best.B)return null;
+ const {r0,c0}=best.B,H=best.B.r1-r0+1,W=best.B.c1-c0+1;
+ const sol=Array.from({length:H},()=>Array(W).fill(null));
+ const words=best.placed.map(p=>({...p,r:p.r-r0,c:p.c-c0}));
+ words.forEach(p=>{for(let i=0;i<p.w.length;i++)sol[p.r+p.d*i][p.c+(1-p.d)*i]=p.w[i]});
+ const num={};let n=0;
+ for(let r=0;r<H;r++)for(let c=0;c<W;c++){const s=words.filter(p=>p.r===r&&p.c===c);if(s.length){num[r+','+c]=++n;s.forEach(p=>p.n=n)}}
+ words.sort((a,b)=>a.d-b.d||a.n-b.n);
+ return {H,W,sol,words,num,unplaced:best.unplaced};
+}
+let K,timer;
+const inW=(p,r,c)=>p.d?(p.c===c&&r>=p.r&&r<p.r+p.w.length):(p.r===r&&c>=p.c&&c<p.c+p.w.length);
+const wordAt=(r,c,d)=>K.P.words.find(p=>p.d===d&&inW(p,r,c));
+const inp=(r,c)=>$(`#grid input[data-r="${r}"][data-c="${c}"]`);
+function startK(P){
+ K={P,val:P.sol.map(row=>row.map(()=>'')),r:P.words[0].r,c:P.words[0].c,d:P.words[0].d,t0:Date.now(),done:false};
+ const g=$('#grid');g.style.gridTemplateColumns=`repeat(${P.W},minmax(0,1fr))`;g.style.width=`min(100%,${P.W*54}px)`;
+ let h='';for(let r=0;r<P.H;r++)for(let c=0;c<P.W;c++){const s=P.sol[r][c];
+  h+=s===null?'<div class="blk"></div>':`<div class="cell" data-r="${r}" data-c="${c}">${P.num[r+','+c]?`<span class="n">${P.num[r+','+c]}</span>`:''}<input data-r="${r}" data-c="${c}" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" aria-label="Rute ${r+1},${c+1}"></div>`}
+ g.innerHTML=h;g.style.setProperty('--cs',g.clientWidth/P.W+'px');
+ const li=d=>P.words.filter(p=>p.d===d).map(p=>`<li data-n="${p.n}" data-d="${d}"><b>${p.n}</b><span>${esc(p.clue)}</span></li>`).join('');
+ $('#cA').innerHTML=li(0)||'<li class="ok">–</li>';$('#cD').innerHTML=li(1)||'<li class="ok">–</li>';
+ $('#msgK').textContent='';$('#msgK').className='msg';
+ clearInterval(timer);timer=setInterval(tick,1000);tick();hilite();
+}
+const fmt=ms=>{const s=Math.floor(ms/1000);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+function tick(){if(K&&!K.done)$('#time').textContent=fmt(Date.now()-K.t0)}
+function hilite(){
+ const w=wordAt(K.r,K.c,K.d);
+ document.querySelectorAll('#grid .cell').forEach(el=>{const r=+el.dataset.r,c=+el.dataset.c;el.classList.toggle('w',!!w&&inW(w,r,c));el.classList.toggle('a',r===K.r&&c===K.c)});
+ $('#cbar').innerHTML=w?`<b>${w.n}${w.d?'L':'V'}</b><span>${esc(w.clue)}</span>`:'';
+ document.querySelectorAll('.clues li[data-n]').forEach(li=>{const p=K.P.words.find(x=>x.n==li.dataset.n&&x.d==li.dataset.d);
+  li.classList.toggle('on',p===w);li.classList.toggle('ok',[...p.w].every((_,i)=>K.val[p.r+p.d*i][p.c+(1-p.d)*i]))});
+}
+function go(r,c){const i=inp(r,c);if(i){i.focus();i.select()}}
+function sel(r,c){K.r=r;K.c=c;if(!wordAt(r,c,K.d))K.d=1-K.d;hilite()}
+function nextWord(dir){const ws=K.P.words,cw=wordAt(K.r,K.c,K.d);let k=(ws.indexOf(cw)+dir+ws.length)%ws.length;const p=ws[k];
+ K.d=p.d;let i=[...p.w].findIndex((_,j)=>!K.val[p.r+p.d*j][p.c+(1-p.d)*j]);if(i<0)i=0;go(p.r+p.d*i,p.c+(1-p.d)*i)}
+function step(n){const w=wordAt(K.r,K.c,K.d);if(!w)return;const i=K.d?K.r-w.r:K.c-w.c,j=i+n;
+ if(j>=w.w.length){nextWord(1);return}if(j<0)return;go(w.r+w.d*j,w.c+(1-w.d)*j)}
+const g=$('#grid');
+g.addEventListener('pointerdown',e=>{const el=e.target.closest('.cell');if(!el||!K)return;
+ if(+el.dataset.r===K.r&&+el.dataset.c===K.c&&wordAt(K.r,K.c,1-K.d)){K.d=1-K.d;hilite()}});
+g.addEventListener('focusin',e=>{if(e.target.dataset.r!=null)sel(+e.target.dataset.r,+e.target.dataset.c)});
+g.addEventListener('input',e=>{const i=e.target,r=+i.dataset.r,c=+i.dataset.c;
+ const v=(i.value.toUpperCase().match(/\p{L}/gu)||[]).pop()||'';i.value=v;K.val[r][c]=v;i.parentNode.classList.remove('x','r');
+ if(v&&!K.done)step(1);hilite();win()});
+g.addEventListener('keydown',e=>{const i=e.target;if(i.dataset.r==null)return;const r=+i.dataset.r,c=+i.dataset.c;
+ const A={ArrowLeft:[0,-1,0],ArrowRight:[0,1,0],ArrowUp:[-1,0,1],ArrowDown:[1,0,1]}[e.key];
+ if(A){e.preventDefault();if(K.d!==A[2]&&wordAt(r,c,A[2])){K.d=A[2];hilite();return}
+  let rr=r+A[0],cc=c+A[1];while(rr>=0&&cc>=0&&rr<K.P.H&&cc<K.P.W){if(K.P.sol[rr][cc]!==null){go(rr,cc);return}rr+=A[0];cc+=A[1]}return}
+ if(e.key==='Backspace'&&!i.value){e.preventDefault();const w=wordAt(r,c,K.d),k=K.d?r-w.r:c-w.c;
+  if(k>0){const pr=w.r+w.d*(k-1),pc=w.c+(1-w.d)*(k-1);K.val[pr][pc]='';inp(pr,pc).value='';go(pr,pc);hilite()}}
+ if(e.key==='Enter'||e.key==='Tab'){e.preventDefault();nextWord(e.shiftKey?-1:1)}
+});
+document.querySelector('.clues').addEventListener('click',e=>{const li=e.target.closest('li[data-n]');if(!li)return;
+ const p=K.P.words.find(x=>x.n==li.dataset.n&&x.d==li.dataset.d);K.d=p.d;go(p.r,p.c)});
+function eachCell(f){for(let r=0;r<K.P.H;r++)for(let c=0;c<K.P.W;c++)if(K.P.sol[r][c]!==null)f(r,c)}
+function win(){let ok=true;eachCell((r,c)=>{if(K.val[r][c]!==K.P.sol[r][c])ok=false});
+ if(ok&&!K.done){K.done=true;clearInterval(timer);const m=$('#msgK');m.textContent=`Løst på ${fmt(Date.now()-K.t0)}!`;m.className='msg done';document.activeElement.blur();doorDone(true)}}
+$('#chk').onclick=()=>{let bad=0;eachCell((r,c)=>{const v=K.val[r][c],x=v&&v!==K.P.sol[r][c];if(x)bad++;inp(r,c).parentNode.classList.toggle('x',!!x)});
+ if(!K.done)$('#msgK').textContent=bad?`${bad} feil bokstav${bad>1?'er':''}`:'Ingen feil så langt.'};
+$('#rev').onclick=()=>{if(K.done)return;eachCell((r,c)=>{if(K.val[r][c]!==K.P.sol[r][c]){K.val[r][c]=K.P.sol[r][c];const i=inp(r,c);i.value=K.val[r][c];i.parentNode.classList.add('r');i.parentNode.classList.remove('x')}});
+ K.done=true;clearInterval(timer);$('#msgK').textContent='Svarene er vist.';$('#msgK').className='msg';hilite();doorDone(false)};
+$('#clr').onclick=()=>startK(K.P);
+new ResizeObserver(()=>{if(K)g.style.setProperty('--cs',g.clientWidth/K.P.W+'px')}).observe(g);
+
+/* ---------- LISTER ---------- */
+function parseL(t,min,max){const out=[];
+ t.split('\n').forEach((l,i)=>{l=l.trim();if(!l)return;const k=l.indexOf(':');
+  const w=(k<0?l:l.slice(0,k)).normalize('NFC').toUpperCase().replace(/[^\p{L}]/gu,'');
+  if(w.length<min||w.length>max)throw `Linje ${i+1}: «${w}» må ha ${min}–${max} bokstaver.`;
+  out.push({w,clue:k<0?'':l.slice(k+1).trim()})});
+ if(!out.length)throw 'Legg inn minst ett ord.';return out}
+const cnt=(L,i)=>L.length>1?`Ord ${i+1} av ${L.length}`:'';
+const nextLbl=(L,i)=>i<L.length-1?'Neste ord':'Spill igjen';
+
+/* ---------- WORDLE ---------- */
+let Wd;
+const KB=['QWERTYUIOPÅ','ASDFGHJKLØÆ','+ZXCVBNM-'];
+$('#kb').innerHTML=KB.map(r=>`<div class="kr">${[...r].map(k=>k==='+'?'<button class="wide" data-k="ENTER">Enter</button>':k==='-'?'<button class="wide" data-k="BACK" aria-label="Slett">⌫</button>':`<button data-k="${k}">${k}</button>`).join('')}</div>`).join('');
+$('#kb').addEventListener('mousedown',e=>e.preventDefault());
+$('#kb').addEventListener('click',e=>{const b=e.target.closest('button');if(b)keyW(b.dataset.k)});
+function startW(L,i=0){Wd={L,i,ans:L[i].w,rows:[],cur:'',over:false,keys:{}};
+ const n=Wd.ans.length;$('#wg').style.width=`min(100%,${n*62}px)`;
+ $('#cntW').textContent=cnt(L,i);$('#subW').textContent=`Ord på ${n} bokstaver. 6 forsøk.`;
+ $('#hW').hidden=true;$('#hintW').hidden=!L[i].clue;$('#endW').hidden=true;$('#msgW').textContent='';renderW();sizeW()}
+function renderW(){const n=Wd.ans.length;let h='';
+ for(let r=0;r<6;r++){const d=Wd.rows[r],txt=d?d.g:(r===Wd.rows.length?Wd.cur:'');
+  h+=`<div class="wr" style="grid-template-columns:repeat(${n},minmax(0,1fr))">`;
+  for(let i=0;i<n;i++){const ch=txt[i]||'';h+=`<div class="wt${d?' '+d.s[i]:ch?' f':''}">${esc(ch)}</div>`}
+  h+='</div>'}
+ $('#wg').innerHTML=h;
+ document.querySelectorAll('#kb button').forEach(b=>{b.className=(b.dataset.k.length>1?'wide ':'')+(Wd.keys[b.dataset.k]||'')})}
+function score(gs,a){const r=Array(gs.length).fill('N'),c={};
+ [...a].forEach((ch,i)=>{if(gs[i]===ch)r[i]='G';else c[ch]=(c[ch]||0)+1});
+ [...gs].forEach((ch,i)=>{if(r[i]!=='G'&&c[ch]){r[i]='Y';c[ch]--}});return r}
+let fl;
+function keyW(k){if(!Wd||Wd.over)return;const n=Wd.ans.length;
+ if(k==='BACK')Wd.cur=Wd.cur.slice(0,-1);
+ else if(k==='ENTER'){if(Wd.cur.length<n){$('#msgW').textContent='For få bokstaver';clearTimeout(fl);fl=setTimeout(()=>{if(!Wd.over)$('#msgW').textContent=''},1500);return}
+  const s=score(Wd.cur,Wd.ans),o={G:3,Y:2,N:1};Wd.rows.push({g:Wd.cur,s});
+  [...Wd.cur].forEach((ch,i)=>{const p=Wd.keys[ch];if(!p||o[s[i]]>o[p])Wd.keys[ch]=s[i]});Wd.cur='';
+  if(s.every(x=>x==='G'))endW(true);else if(Wd.rows.length===6)endW(false)}
+ else if(Wd.cur.length<n)Wd.cur+=k;
+ renderW()}
+function endW(won){Wd.over=true;Wd.won=won;
+ $('#msgW').textContent=won?['Genialt!','Strålende!','Imponerende!','Flott!','Bra!','Puh!'][Wd.rows.length-1]:'Ordet var '+Wd.ans;
+ $('#endW').hidden=false;$('#nextW').textContent=nextLbl(Wd.L,Wd.i);$('#cpW').textContent='Kopier resultat';
+ if(Wd.i===Wd.L.length-1)doorDone(won)}
+$('#nextW').onclick=()=>startW(Wd.L,(Wd.i+1)%Wd.L.length);
+$('#hintW').onclick=()=>{$('#hW').textContent='Hint: '+Wd.L[Wd.i].clue;$('#hW').hidden=false;$('#hintW').hidden=true};
+$('#cpW').onclick=()=>{const E={G:'🟩',Y:'🟨',N:'⬜'};copy(`Julekalender · Wordle ${Wd.won?Wd.rows.length:'X'}/6\n`+Wd.rows.map(r=>r.s.map(x=>E[x]).join('')).join('\n')).then(ok=>$('#cpW').textContent=ok?'Kopiert':'Kunne ikke kopiere')};
+function sizeW(){if(Wd)$('#wg').style.setProperty('--ws',$('#wg').clientWidth/Wd.ans.length+'px')}
+new ResizeObserver(sizeW).observe($('#wg'));
+document.addEventListener('keydown',e=>{if(document.body.dataset.view!=='vPlay'||document.body.dataset.mode!=='w'||e.ctrlKey||e.metaKey||e.altKey||e.target.matches('input,textarea,select'))return;
+ if(e.key==='Enter'){if(Wd.over&&e.target.matches('button'))return;e.preventDefault();keyW('ENTER')}
+ else if(e.key==='Backspace'){e.preventDefault();keyW('BACK')}
+ else if(/^\p{L}$/u.test(e.key))keyW(e.key.toUpperCase())});
+
+/* ---------- ANAGRAM ---------- */
+let An;
+function scr(w){let s=w;for(let t=0;t<40&&s===w;t++)s=shuffle([...w]).join('');return s}
+function startA(L,i=0){An={L,i,ans:L[i].w,mix:scr(L[i].w),left:3,tries:[],over:false};
+ $('#cntA').textContent=cnt(L,i);$('#hA').hidden=true;$('#hintA').hidden=!L[i].clue;$('#msgA').textContent='';$('#inA').value='';renderA()}
+function renderA(){const show=An.over?An.ans:An.mix;
+ $('#lt').className='lt'+(An.over?(An.won?' win':' lose'):'');
+ $('#lt').innerHTML=[...show].map(c=>`<span>${esc(c)}</span>`).join('');
+ $('#dotsA').innerHTML=An.over?'':'Forsøk igjen: '+'<span class="dot"></span>'.repeat(An.left);
+ $('#triesA').innerHTML=An.tries.map(t=>`<li><s>${esc(t)}</s></li>`).join('');
+ $('#fA').hidden=$('#mixA').hidden=An.over;$('#nextA').hidden=!An.over;$('#nextA').textContent=nextLbl(An.L,An.i)}
+$('#fA').onsubmit=e=>{e.preventDefault();if(An.over)return;
+ const gs=$('#inA').value.normalize('NFC').toUpperCase().replace(/[^\p{L}]/gu,'');if(!gs)return;
+ if(gs.length!==An.ans.length){$('#msgA').textContent=`Ordet har ${An.ans.length} bokstaver.`;return}
+ $('#inA').value='';
+ if(gs===An.ans){An.over=An.won=true;$('#msgA').textContent=An.left===3?'Riktig på første forsøk!':'Riktig!'}
+ else{An.left--;An.tries.push(gs);if(!An.left){An.over=true;An.won=false;$('#msgA').textContent='Det var dessverre feil. Her er ordet:'}else $('#msgA').textContent='Feil, prøv igjen.'}
+ renderA();if(An.over){$('#inA').blur();if(An.i===An.L.length-1)doorDone(An.won)}};
+$('#mixA').onclick=()=>{An.mix=scr(An.ans);renderA()};
+$('#hintA').onclick=()=>{$('#hA').textContent='Hint: '+An.L[An.i].clue;$('#hA').hidden=false;$('#hintA').hidden=true};
+$('#nextA').onclick=()=>startA(An.L,(An.i+1)%An.L.length);
+
+/* ---------- KALENDERE ---------- */
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+function seeded(s){let h=1779033703^s.length;for(const ch of s){h=Math.imul(h^ch.charCodeAt(0),3432918353);h=h<<13|h>>>19}
+ const rnd=()=>{h=Math.imul(h^h>>>16,2246822507);h=Math.imul(h^h>>>13,3266489909);return((h^=h>>>16)>>>0)/4294967296};
+ const a=Array.from({length:24},(_,i)=>i+1);for(let i=23;i>0;i--){const j=rnd()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a}
+const dc=n=>DC[(n*7)%4];
+const thisYear=new Date().getFullYear();
+let cals=store.get('jk-cals',null);
+if(!Array.isArray(cals)){cals=[{id:uid(),name:'Eksempelkalender',year:thisYear,mine:true,prog:{},doors:{
+ 1:{t:'w',x:EX.w,m:'God første desember! 23 luker igjen.'},
+ 2:{t:'a',x:EX.a,m:'Vi baker pepperkaker i helgen.'},
+ 3:{t:'c',x:EX.c,m:'Du er flinkere enn meg på dette.'},
+ 4:{t:'k',x:EX.k,s:9,m:'Kryssord og kakao i kveld?'}}}];saveCals()}
+function saveCals(){store.set('jk-cals',cals);$('#calCount').textContent=cals.length?`${cals.length} kalender${cals.length>1?'e':''}`:'Ingen ennå'}
+const isOpen=(c,n)=>c.mine||Date.now()>=new Date(c.year,11,n).getTime();
+const isToday=(c,n)=>{const d=new Date();return d.getFullYear()===c.year&&d.getMonth()===11&&d.getDate()===n};
+
+let stack=['vHome'];
+function show(v,push=true){if(push&&stack[stack.length-1]!==v)stack.push(v);
+ document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id===v));document.body.dataset.view=v;
+ if(v!=='vPlay')clearInterval(timer);
+ if(v==='vList')renderList();if(v==='vCal')renderCal();if(v==='vEdit')renderEdit();window.scrollTo(0,0)}
+function back(){if(stack.length>1)stack.pop();show(stack[stack.length-1],false)}
+$('#back').onclick=back;$('#home').onclick=()=>{stack=['vHome'];show('vHome',false)};
+$('#goList').onclick=()=>show('vList');
+$('#goNew').onclick=$('#goNew2').onclick=()=>newCal();
+
+// liste
+function renderList(){
+ $('#cals').innerHTML=cals.length?cals.map(c=>{const f=Object.keys(c.doors).length,d=Object.keys(c.prog||{}).length;
+  return `<li><button class="calbtn" data-open="${esc(c.id)}"><b>${esc(c.name||'Uten navn')}</b><span>${c.mine?'Laget av deg':'Delt med deg'} · ${c.year} · ${d} av ${f} løst</span></button><button class="lnk" data-del="${esc(c.id)}">${c.mine?'Slett':'Fjern'}</button></li>`}).join('')
+  :'<li class="empty">Ingen kalendere ennå. Lag en, eller lim inn en delekode under.</li>'}
+$('#cals').onclick=e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.open)openCal(b.dataset.open);
+ if(b.dataset.del){if(!b.classList.contains('arm')){b.classList.add('arm');b.textContent='Sikker?';return}
+  cals=cals.filter(c=>c.id!==b.dataset.del);saveCals();renderList()}};
+$('#load').onclick=async()=>{$('#errS').textContent='';
+ try{const o=await unpack($('#imp').value);const doors=cleanDoors(o.d);
+  if(!o.id||!Object.keys(doors).length)throw 0;
+  let c=cals.find(x=>x.id===o.id);
+  if(c&&c.mine){$('#errS').textContent='Dette er din egen kalender, og den ligger allerede i listen.';return}
+  if(c){c.name=String(o.n||'');c.year=+o.y||thisYear;c.doors=doors}
+  else{c={id:String(o.id),name:String(o.n||''),year:+o.y||thisYear,mine:false,prog:{},doors};cals.unshift(c)}
+  saveCals();$('#imp').value='';openCal(c.id)}
+ catch(e){$('#errS').textContent='Koden ser ikke riktig ut. Sjekk at du har fått med hele koden.'}};
+function cleanDoors(d){const out={};if(!d||typeof d!=='object')return out;
+ for(let n=1;n<=24;n++){const x=d[n];if(x&&'ckwa'.includes(x.t)&&x.t.length===1&&typeof x.x==='string'){out[n]={t:x.t,x:x.x.slice(0,4000),m:typeof x.m==='string'?x.m.slice(0,2000):''};if(x.t==='k')out[n].s=Math.min(15,Math.max(5,+x.s||9))}}
+ return out}
+
+// deling
+const toB64=u=>{let s='';for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode(...u.subarray(i,i+8192));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
+const fromB64=s=>{s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';return Uint8Array.from(atob(s),c=>c.charCodeAt(0))};
+async function pack(o){const raw=new TextEncoder().encode(JSON.stringify(o));
+ if(window.CompressionStream){try{const st=new Blob([raw]).stream().pipeThrough(new CompressionStream('deflate-raw'));return 'JULEKALENDER-Z'+toB64(new Uint8Array(await new Response(st).arrayBuffer()))}catch(e){}}
+ return 'JULEKALENDER-R'+toB64(raw)}
+async function unpack(code){const m=code.replace(/\s+/g,'').match(/^JULEKALENDER-([ZR])([\w-]+)$/);if(!m)throw 0;
+ let u=fromB64(m[2]);
+ if(m[1]==='Z'){const st=new Blob([u]).stream().pipeThrough(new DecompressionStream('deflate-raw'));u=new Uint8Array(await new Response(st).arrayBuffer())}
+ return JSON.parse(new TextDecoder().decode(u))}
+const codes={};
+async function prep(c){codes[c.id]=null;codes[c.id]=await pack({v:1,id:c.id,n:c.name,y:c.year,d:c.doors})}
+function share(c,box,btn){const msg=box.querySelector('.note'),ta=box.querySelector('textarea');
+ if(!Object.keys(c.doors).length){box.hidden=false;ta.value='';msg.textContent='Legg inn minst én luke før du deler.';return}
+ const code=codes[c.id];if(!code){prep(c).then(()=>share(c,box,btn));return}
+ box.hidden=false;ta.value=code;ta.select();
+ copy(code).then(ok=>{msg.textContent=(ok?'Koden er kopiert. ':'Kopier koden over. ')+'Send den til den som skal ha kalenderen. Mottakeren legger den inn under «Dine kalendere». Endrer du kalenderen senere, deler du en ny kode. Fremgangen hos mottakeren blir tatt vare på.';
+  btn.textContent=ok?'Kopiert!':'Del kalender';setTimeout(()=>btn.textContent='Del kalender',2000)})}
+
+// redigering
+let ed=null;
+function newCal(){$('#eMsg').textContent='';ed={id:uid(),name:'',year:thisYear,mine:true,prog:{},doors:{},fresh:true};show('vEdit')}
+function persist(){if(ed.fresh){delete ed.fresh;cals.unshift(ed)}saveCals();prep(ed)}
+$('#eYear').innerHTML=[thisYear,thisYear+1].map(y=>`<option>${y}</option>`).join('');
+function renderEdit(){
+ $('#eTitle').textContent=ed.fresh?'Lag julekalender':'Rediger kalender';
+ $('#eName').value=ed.name;$('#eYear').value=ed.year;
+ const f=Object.keys(ed.doors).length;$('#eCount').textContent=`${f} av 24 luker fylt`;
+ $('#eDoors').innerHTML=Array.from({length:24},(_,i)=>{const n=i+1,d=ed.doors[n];
+  return `<button class="eslot${d?' filled '+dc(n):''}" data-n="${n}" aria-label="Luke ${n}: ${d?TYPE[d.t]:'tom'}"><span class="num">${n}</span><span class="lab">${d?TYPE[d.t]:'Tom'}</span></button>`}).join('');
+ $('#eDel').textContent='Slett kalender';$('#eDel').classList.remove('arm');$('#shareE').hidden=true;
+ if(!ed.fresh&&!codes[ed.id])prep(ed)}
+$('#eName').oninput=()=>{ed.name=$('#eName').value;persist()};
+$('#eYear').onchange=()=>{ed.year=+$('#eYear').value;persist()};
+$('#eDoors').onclick=e=>{const b=e.target.closest('.eslot');if(b)editDoor(+b.dataset.n)};
+$('#eShare').onclick=()=>share(ed,$('#shareE'),$('#eShare'));
+$('#eOpen').onclick=()=>{if(ed.fresh)persist();openCal(ed.id)};
+$('#eDel').onclick=()=>{const b=$('#eDel');if(!b.classList.contains('arm')){b.classList.add('arm');b.textContent='Trykk igjen for å slette';return}
+ cals=cals.filter(c=>c.id!==ed.id);saveCals();stack=['vHome','vList'];show('vList',false)};
+
+// luke-editor
+let dn=1,dt='w';
+$('#dMax').innerHTML=Array.from({length:11},(_,i)=>`<option>${i+5}</option>`).join('');
+function editDoor(n){dn=n;const d=ed.doors[n];$('#dTitle').textContent=`Luke ${n}`;
+ $('#dText').value=d?d.x:'';$('#dMsg').value=d?d.m||'':'';$('#dMax').value=d&&d.s||9;$('#dErr').textContent='';
+ setDT(d?d.t:'w');$('#dClear').hidden=!d;show('vDoor')}
+function setDT(t){dt=t;document.querySelectorAll('#dType button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===t));
+ $('#dHelp').innerHTML=HELP[t];$('#dMaxL').hidden=t!=='k';$('#dText').placeholder=EX[t].split('\n').slice(0,2).join('\n')}
+$('#dType').onclick=e=>{const b=e.target.closest('button');if(b){setDT(b.dataset.t);$('#dErr').textContent=''}};
+let warn='';
+function readDoor(){const x=$('#dText').value.trim();warn='';if(!x)throw 'Skriv inn ord først.';
+ const d={t:dt,x,m:$('#dMsg').value.trim()};
+ if(dt==='c')parseC(x);
+ else if(dt==='k'){d.s=+$('#dMax').value;const P=buildK(parseK(x),d.s);
+  if(!P||P.words.length<2)throw 'Fant ingen ord som krysser hverandre. Legg til ord med felles bokstaver, eller øk størrelsen.';
+  if(P.unplaced.length)warn=` Merk: kryssordet fikk ikke plass til ${P.unplaced.map(e=>e.w).join(', ')}.`}
+ else parseL(x,2,dt==='w'?10:20);
+ return d}
+$('#dSave').onclick=()=>{try{ed.doors[dn]=readDoor();persist();back();$('#eMsg').textContent=`Luke ${dn} er lagret.`+warn}catch(e){$('#dErr').textContent=e}};
+$('#dTest').onclick=()=>{try{const d=readDoor();playDoor({id:'test',mine:true,prog:{},doors:{[dn]:d}},dn,true)}catch(e){$('#dErr').textContent=e}};
+$('#dEx').onclick=()=>{$('#dText').value=EX[dt];$('#dErr').textContent=''};
+$('#dClear').onclick=()=>{delete ed.doors[dn];persist();back();$('#eMsg').textContent=`Luke ${dn} er tømt.`};
+
+// kalendervisning
+let cc=null;
+function openCal(id){cc=cals.find(x=>x.id===id);if(!cc)return;$('#cMsg').textContent='';$('#shareC').hidden=true;show('vCal')}
+function renderCal(){const c=cc;$('#cName').textContent=c.name||'Julekalender';
+ $('#cInfo').textContent=c.mine?'Du laget denne kalenderen, så alle luker er åpne for deg.':`En ny luke åpner hver dag fra 1. desember ${c.year}.`;
+ $('#cOwn').hidden=!c.mine;
+ $('#cDoors').innerHTML=seeded(c.id).map(n=>{const d=c.doors[n],st=!d?'empty':c.prog[n]?'done':isOpen(c,n)?'ready':'locked';
+  return `<button class="door ${dc(n)} ${st}${isToday(c,n)?' today':''}" data-n="${n}" aria-label="Luke ${n}${st==='locked'?', låst':st==='done'?', løst':''}">${n}${st==='done'?'<span class="lab">Løst</span>':''}</button>`}).join('')}
+$('#cDoors').onclick=e=>{const b=e.target.closest('.door');if(!b)return;const n=+b.dataset.n;
+ if(b.classList.contains('empty')){$('#cMsg').textContent=`Luke ${n} er tom.`;return}
+ if(b.classList.contains('locked')){$('#cMsg').textContent=`Luke ${n} åpner ${n}. desember. Ingen titting!`;b.classList.add('shake');setTimeout(()=>b.classList.remove('shake'),400);return}
+ const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ b.classList.add('opening');setTimeout(()=>playDoor(cc,n,false),reduce?0:330)};
+$('#cEdit').onclick=()=>{$('#eMsg').textContent='';ed=cc;show('vEdit')};
+$('#cShare').onclick=()=>share(cc,$('#shareC'),$('#cShare'));
+
+// spill en luke
+function playDoor(c,n,test){const d=c.doors[n];cur={c,n,test};
+ document.body.dataset.mode=d.t;$('#pTitle').textContent=`Luke ${n} · ${TYPE[d.t]}`;$('#pErr').textContent='';
+ $('#gift').hidden=true;show('vPlay');
+ if(c.prog[n])showGift(c.prog[n]===2,true);
+ try{if(d.t==='c')startC(parseC(d.x));else if(d.t==='k')startK(buildK(parseK(d.x),d.s||9));else if(d.t==='w')startW(parseL(d.x,2,10));else startA(parseL(d.x,2,20))}
+ catch(e){$('#pErr').textContent='Denne luken kunne ikke åpnes: '+e}}
+function doorDone(won){if(!cur)return;
+ if(!cur.test&&!cur.c.prog[cur.n]){cur.c.prog[cur.n]=won?2:1;saveCals()}
+ showGift(won,false)}
+function showGift(won,again){const d=cur.c.doors[cur.n],gf=$('#gift');
+ gf.innerHTML=`<h3>${again?'Du har løst denne luken':won?`Luke ${cur.n} er løst!`:`Luke ${cur.n} er åpnet`}</h3>${d.m?`<p>${esc(d.m)}</p>`:''}<div class="row"><button class="btn pri" id="toCal">${cur.test?'Tilbake til luken':'Til kalenderen'}</button></div>`;
+ gf.hidden=false;$('#toCal').onclick=back;if(!again)gf.scrollIntoView({behavior:'smooth',block:'center'})}
+
+// forside
+$('#mini').innerHTML=seeded('hjem').map(n=>`<span class="${dc(n)}">${n}</span>`).join('');
+saveCals();
+}
+</script>
+<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})</script>
+</body>
+</html>
